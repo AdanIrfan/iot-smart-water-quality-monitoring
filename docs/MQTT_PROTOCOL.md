@@ -138,13 +138,15 @@ after 10 s, the command is shown as timed out.
 { "device_id": "ESP32_WATER_01", "online": false }
 ```
 
-> **Observed on 2026-12-05:** `broker.emqx.io` did **not** deliver retained
-> messages to new subscribers. A probe that published a retained message to a
-> random topic and then subscribed from a second client received nothing.
-> Retained status therefore only reaches clients that are already connected when
-> it is published. The dashboard does not rely on it: device liveness comes from
-> telemetry freshness, and the firmware version comes from the telemetry `fw`
-> field. The Last Will **is** delivered live (also observed).
+> **Observed on 2026-12-05:** retained delivery on `broker.emqx.io` was
+> **inconsistent**. In one probe, a client that subscribed right after a retained
+> publish to a random topic received nothing. In later sessions, the retained
+> `online:false` status *was* delivered (`retain=true`) to new subscribers over
+> both TCP and WSS. Treat retained status as best-effort. The dashboard does not
+> rely on it: device liveness comes from telemetry freshness, and the firmware
+> version comes from the telemetry `fw` field. The Last Will is delivered live.
+> A retained `online:false` can also be stale, left over from an earlier session.
+> The dashboard treats any fresh telemetry as overriding it.
 
 The ESP32 publishes the `online: true` message on every connection and on every
 mode change. It registers the `online: false` message as its MQTT **Last Will**,

@@ -102,7 +102,7 @@ and DS18B20 reading, 3-second telemetry on the original topic, threshold checks,
 - **HARDWARE mode** (the default at boot): readings come from the physical sensors, exactly as in v1.
 - **SIMULATION mode**: values come from validated MQTT commands. A `HARDWARE` command switches back.
 - Command subscription on `waterquality/sensors/commands/ESP32_WATER_01`. Each command is validated for device ID, type, range, size and rate, and gets an ack.
-- An online/offline **status** topic with an MQTT Last Will, so the dashboard knows when the device disappears. Status is published retained, but the public broker was observed not to deliver retained messages, so the dashboard does not depend on it.
+- An online/offline **status** topic with an MQTT Last Will, so the dashboard knows when the device disappears. Status is published retained, but retained delivery on the public broker was inconsistent in testing, so the dashboard does not depend on it.
 - Extra telemetry fields: `mode`, `threshold_alert`, `predictive_alert`, `led`, `seq`, `uptime_s`, `fw`. The original five fields are unchanged.
 - The PubSubClient buffer is raised to 512 bytes for the longer payload.
 

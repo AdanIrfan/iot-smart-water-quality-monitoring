@@ -76,7 +76,7 @@ or browser on WSS 8084.
 | `npm run test:e2e` | 8/8 passed: telemetry received, GOOD (LED GREEN), MODERATE (WARNING, RED), POOR (CRITICAL, RED), 3 rejections (`DEVICE_ID_MISMATCH`, `INVALID_PH`, `INVALID_TDS`), HARDWARE mode |
 | Headless browser: MODERATE preset applied from the UI | reached *Confirmed by ESP32 telemetry*. WARNING listing pH and turbidity, LED RED |
 | Headless browser, Scenario 5 (Disconnect, then Connect) | all four cards *Stale* and Apply disabled while disconnected. **Still stale right after reconnecting**, then fresh once new telemetry arrived. No page errors. *MOCK DEVICE* badge shown |
-| Broker behaviour | the Last Will is delivered live. Retained messages were **not** delivered to new subscribers (see MQTT_PROTOCOL.md) |
+| Broker behaviour | the Last Will is delivered live. Retained delivery was inconsistent (see MQTT_PROTOCOL.md) |
 
 ### Tests against the real Wokwi ESP32
 
