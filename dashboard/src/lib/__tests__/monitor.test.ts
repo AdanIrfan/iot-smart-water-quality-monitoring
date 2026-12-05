@@ -77,4 +77,10 @@ describe('monitorReducer', () => {
     ])
     expect(timedOut.command?.phase).toBe('timeout')
   })
+
+  it('logs a repeating MQTT error once per minute', () => {
+    const err = (now: number): MonitorAction => ({ type: 'mqttError', now, message: 'connack timeout' })
+    const s = run([err(0), err(3000), err(6000), err(61_000)])
+    expect(s.alerts.filter((a) => a.category === 'mqtt')).toHaveLength(2)
+  })
 })

@@ -184,8 +184,12 @@ export function monitorReducer(s: MonitorState, action: MonitorAction): MonitorS
         category: 'mqtt',
         title: action.manual ? 'Disconnected from broker (manual)' : 'Disconnected from MQTT broker',
       })
-    case 'mqttError':
+    case 'mqttError': {
+      // Reconnect loops repeat the same error every few seconds: log it once a minute
+      const prev = s.alerts.find((a) => a.category === 'mqtt' && a.title === 'MQTT connection failure')
+      if (prev && prev.detail === action.message && action.now - prev.ts < 60_000) return s
       return pushAlert(s, action.now, { severity: 'critical', category: 'mqtt', title: 'MQTT connection failure', detail: action.message })
+    }
     case 'telemetry':
       return onTelemetry(s, action.reading)
     case 'status':
