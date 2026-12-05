@@ -171,7 +171,8 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 | ✅ `diagram.json`, GPIO defines and `readSensors()` identical to the original | original Wokwi files |
 | ✅ Two-way MQTT through `broker.emqx.io`: presets, LED field, rejections, hardware mode | **mock device only** |
 | ✅ Dashboard in a headless browser: preset confirmation, disconnect/reconnect stale handling | **mock device only** |
-| ⏳ **Real Wokwi ESP32 end to end** | **not yet verified.** Run the steps in docs/TESTING.md §2 and `npm run test:e2e` with Wokwi running |
+| ✅ **Two-way MQTT with the real Wokwi ESP32** (`npm run test:e2e`, 8/8: firmware 2.0.0, GOOD/MODERATE/POOR, 3 rejections, return to HARDWARE) | **Wokwi ESP32** |
+| ⏳ Visual checks: Wokwi LEDs, potentiometer/DS18B20 control in HARDWARE mode, dashboard UI with the real device | to do by hand (docs/TESTING.md §2) |
 
 ## Changes to the original firmware's behaviour
 

@@ -78,14 +78,26 @@ or browser on WSS 8084.
 | Headless browser, Scenario 5 (Disconnect, then Connect) | all four cards *Stale* and Apply disabled while disconnected. **Still stale right after reconnecting**, then fresh once new telemetry arrived. No page errors. *MOCK DEVICE* badge shown |
 | Broker behaviour | the Last Will is delivered live. Retained delivery was inconsistent (see MQTT_PROTOCOL.md) |
 
-### Tests against the real Wokwi ESP32
+### Tests against the real Wokwi ESP32 (2026-12-05)
 
-**None yet.** Running the Wokwi simulation headless needs a personal Wokwi CI
-token, so the real firmware has been *compiled* but **not executed** here. The mock
-follows the firmware's protocol, validation and LED logic, but it is a separate
-program and proves nothing about the ESP32 itself. Real integration counts as
-verified only after the manual scenarios in section 2, plus `npm run test:e2e`
-reporting firmware `2.0.0`, pass with the Wokwi simulation running.
+The user ran the simulation in the Wokwi web editor with `firmware/sketch.ino` and
+`ArduinoJson` in `libraries.txt`. The mock device was **not** running.
+
+| Check | Result |
+|---|---|
+| Live telemetry and status on the broker (seen on both broker addresses, EU and US) | ✅ `online:true`, `firmware 2.0.0`. Telemetry includes `"fw":"2.0.0"` |
+| `npm run test:e2e`: telemetry received; device reports firmware 2.0.0 | ✅ PASS |
+| GOOD preset: ack APPLIED, telemetry 7 / 2 / 250 / 25, SIMULATION, LED GREEN, GOOD | ✅ PASS |
+| MODERATE preset: ack APPLIED, telemetry 6 / 15 / 450 / 28, LED RED, WARNING | ✅ PASS |
+| POOR preset: ack APPLIED, telemetry 4 / 100 / 900 / 35, LED RED, CRITICAL | ✅ PASS |
+| Rejections: `DEVICE_ID_MISMATCH`, `INVALID_PH`, `INVALID_TDS` | ✅ PASS |
+| HARDWARE command: ack APPLIED, telemetry back in `mode: HARDWARE` | ✅ PASS. Readings pH 4.00 / 100 NTU / 0 ppm / 22 °C match the current potentiometer and DS18B20 settings |
+
+Still to check by eye in Wokwi and the dashboard (section 2 table):
+
+- The physical green and red LEDs on the canvas. The test checks the firmware's reported `led` field, not the rendered LEDs.
+- Turning each potentiometer and changing the DS18B20 temperature in HARDWARE mode changes the readings.
+- The dashboard UI against the real device: presets, mode switching, Scenario 5 disconnect/reconnect.
 
 Other known limitations:
 
