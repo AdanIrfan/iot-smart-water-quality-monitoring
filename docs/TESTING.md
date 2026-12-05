@@ -80,31 +80,52 @@ or browser on WSS 8084.
 
 ### Tests against the real Wokwi ESP32 (2026-12-05)
 
-The user ran the simulation in the Wokwi web editor with `firmware/sketch.ino` and
-`ArduinoJson` in `libraries.txt`. The mock device was **not** running.
+**Result: PASSED (automated, two-way MQTT).** The user ran the simulation in the
+Wokwi web editor with `firmware/sketch.ino` and `ArduinoJson` in `libraries.txt`.
+Wokwi's own build succeeded. The mock device was **not** running (0 processes).
 
-| Check | Result |
-|---|---|
-| Live telemetry and status on the broker (seen on both broker addresses, EU and US) | ✅ `online:true`, `firmware 2.0.0`. Telemetry includes `"fw":"2.0.0"` |
-| `npm run test:e2e`: telemetry received; device reports firmware 2.0.0 | ✅ PASS |
-| GOOD preset: ack APPLIED, telemetry 7 / 2 / 250 / 25, SIMULATION, LED GREEN, GOOD | ✅ PASS |
-| MODERATE preset: ack APPLIED, telemetry 6 / 15 / 450 / 28, LED RED, WARNING | ✅ PASS |
-| POOR preset: ack APPLIED, telemetry 4 / 100 / 900 / 35, LED RED, CRITICAL | ✅ PASS |
-| Rejections: `DEVICE_ID_MISMATCH`, `INVALID_PH`, `INVALID_TDS` | ✅ PASS |
-| HARDWARE command: ack APPLIED, telemetry back in `mode: HARDWARE` | ✅ PASS. Readings pH 4.00 / 100 NTU / 0 ppm / 22 °C match the current potentiometer and DS18B20 settings |
+#### A. Automated: `npm run test:e2e` against the Wokwi ESP32, 8/8 passed
 
-Still to check by eye in Wokwi and the dashboard (section 2 table):
+| # | Check | Observed | Result |
+|---|---|---|---|
+| 1 | Telemetry arrives on `waterquality/sensors/readings`; device identity | pH 4 / 100 NTU / 0 ppm / 22 °C, HARDWARE, LED RED, CRITICAL, **firmware 2.0.0** | ✅ PASS |
+| 2 | GOOD preset | ack APPLIED, then 7 / 2 / 250 / 25, SIMULATION, LED GREEN, GOOD | ✅ PASS |
+| 3 | MODERATE preset | ack APPLIED, then 6 / 15 / 450 / 28, LED RED, WARNING | ✅ PASS |
+| 4 | POOR preset | ack APPLIED, then 4 / 100 / 900 / 35, LED RED, CRITICAL | ✅ PASS |
+| 5 | Command for another `device_id` | REJECTED `DEVICE_ID_MISMATCH` | ✅ PASS |
+| 6 | Out-of-range pH (42) | REJECTED `INVALID_PH` | ✅ PASS |
+| 7 | Non-numeric TDS (`"250"`) | REJECTED `INVALID_TDS` | ✅ PASS |
+| 8 | Return to HARDWARE mode | ack APPLIED, telemetry `mode: HARDWARE` | ✅ PASS |
 
-- The physical green and red LEDs on the canvas. The test checks the firmware's reported `led` field, not the rendered LEDs.
-- Turning each potentiometer and changing the DS18B20 temperature in HARDWARE mode changes the readings.
-- The dashboard UI against the real device: presets, mode switching, Scenario 5 disconnect/reconnect.
+Supporting observation, from a passive subscriber on both broker addresses (EU and
+US): the device published `online:true`, `firmware 2.0.0`, and its telemetry
+carried `"fw":"2.0.0"`. The HARDWARE readings in checks 1 and 8 (pH 4.00, 100 NTU,
+0 ppm) are what the original formula gives with all three potentiometers at their
+minimum position.
+
+What these checks prove: the ESP32 receives, validates and applies commands, and
+reports results back through the broker. The LED results come from the `led` field
+the firmware reports, which records what it wrote to GPIO 18 and 19. They are
+**not** a visual check of the rendered LEDs.
+
+#### B. Manual visual verification: outstanding
+
+These have **not** been done against the real Wokwi ESP32 yet. Use the section 2
+table.
+
+| Check | How | Status |
+|---|---|---|
+| LEDs on the Wokwi canvas | Apply GOOD (green on), then MODERATE or POOR (red on); compare with "ESP32 LED" in the dashboard | ⏳ outstanding |
+| Potentiometer control | HARDWARE mode: turn the pH, turbidity and TDS knobs; the readings follow within about 3 s | ⏳ outstanding |
+| Temperature control | HARDWARE mode: click the DS18B20 and change its temperature; the Temperature card follows | ⏳ outstanding |
+| Dashboard reconnect with the real device | Scenario 5a/5b: Disconnect, then Connect; data stays *Stale* until new telemetry arrives. Also 5c: stop Wokwi and check *Device not reporting*, then *Device offline* | ⏳ outstanding. This behaviour has only been checked against the mock |
+| Dashboard UI with the real device | Presets and mode switching from the browser, rather than from the test script | ⏳ outstanding |
 
 Other known limitations:
 
-- The firmware was compiled with ESP32 Arduino core 4.0.0. Wokwi's web compiler may
-  use a different core version. The sketch only uses long-standing APIs (WiFi,
-  `analogRead`, PubSubClient, ArduinoJson 7), but a Wokwi build is still the
-  deciding check.
+- The firmware was compiled locally with ESP32 Arduino core 4.0.0. Wokwi's web
+  compiler may use a different core version; its build succeeded during the
+  real-device test.
 - In this document "LED GREEN/RED" means the `led` field in telemetry, which
   reports what the firmware wrote to GPIO 18 and 19. Check the physical LEDs in the
   Wokwi canvas.

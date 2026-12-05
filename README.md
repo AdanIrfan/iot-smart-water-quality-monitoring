@@ -9,7 +9,14 @@ sensor values.
 
 > ⚠️ This is a demonstration system with simulated sensors. It does **not**
 > certify water as safe to drink, and it uses a **public** MQTT broker with no
-> authentication (see [Security](#security-public-broker)).
+> authentication (see [Known limitations](#known-limitations)).
+
+## Objectives
+
+- Monitor four water-quality parameters (pH, turbidity, TDS, temperature) with an ESP32 and publish them live over MQTT.
+- Show the readings on a responsive web dashboard: live values, an assessment against configured thresholds, charts, alerts and history.
+- Make the system two-way: the dashboard sends validated commands back to the ESP32, so water scenarios can be demonstrated on demand.
+- Keep the original Wokwi circuit and sensor-reading firmware working, with an explicit switch between physical (hardware) and commanded (simulation) readings.
 
 ```
 ┌──────────────────────────┐   MQTT/TCP :1883    ┌──────────────────┐   MQTT/WSS :8084   ┌─────────────────────┐
@@ -19,6 +26,12 @@ sensor values.
 │ LEDs: green 18, red 19   │ ◀────────────────── │                  │ ◀───────────────── │ sliders / presets   │
 └──────────────────────────┘   commands          └──────────────────┘   commands         └─────────────────────┘
 ```
+
+Architecture in brief:
+
+- **ESP32 firmware** (Wokwi): reads the sensors or applies commanded values, runs threshold and trend checks, drives the LEDs, and publishes telemetry every 3 s.
+- **Public broker** (`broker.emqx.io`): relays all messages between the two sides. It has no authentication.
+- **React dashboard** (browser): subscribes over WebSockets, assesses the readings, keeps a local history, and publishes commands.
 
 ## Repository layout
 
@@ -93,6 +106,28 @@ Optional configuration: copy `dashboard/.env.example` to `dashboard/.env.local`.
 | `VITE_MQTT_URL` | `wss://broker.emqx.io:8084/mqtt` |
 | `VITE_DEVICE_ID` | `ESP32_WATER_01` |
 
+## Operating modes
+
+| Mode | Where readings come from | How to enter it |
+|---|---|---|
+| **HARDWARE** (default at boot) | The three potentiometers and the DS18B20. This is the original v1 code, unchanged | Boot, or a `HARDWARE` command (**Return to hardware mode** button) |
+| **SIMULATION** | Values from the last validated command | A `SIMULATION` command (**Apply to ESP32**, or a preset followed by Apply) |
+
+The current mode appears in telemetry (`mode`), in the dashboard header and in the
+control panel. Threshold checks, trend analysis and the LEDs work the same in both
+modes. Each mode change resets the 5-sample trend history.
+
+## Water quality scenarios (presets)
+
+| Preset | pH | Turbidity | TDS | Temp | Dashboard result | ESP32 LED |
+|---|---|---|---|---|---|---|
+| **GOOD** | 7.0 | 2 NTU | 250 ppm | 25 °C | GOOD: all within thresholds | 🟢 green |
+| **MODERATE** | 6.0 | 15 NTU | 450 ppm | 28 °C | WARNING: pH too acidic, turbidity > 5 NTU (TDS normal) | 🔴 red |
+| **POOR** | 4.0 | 100 NTU | 900 ppm | 35 °C | CRITICAL: pH, turbidity and TDS beyond the critical tier | 🔴 red |
+
+Selecting a preset fills in all four sliders; nothing is sent until you click
+**Apply to ESP32**. Temperature is shown, but it never changes the assessment.
+
 ## Features
 
 **Firmware (v2.0).** All original behaviour is kept: Wi-Fi, MQTT, potentiometer
@@ -136,6 +171,26 @@ History is kept in **this browser only** (localStorage, key
 devices each keep their own history, and readings that arrive while no dashboard is
 open are not stored anywhere.
 
+## Running the end-to-end test
+
+`npm run test:e2e` (run it in `dashboard/`) acts like the dashboard on the real broker
+and checks both directions:
+
+1. Telemetry arrives on the original topic, and the script names the firmware that sent it.
+2. The GOOD, MODERATE and POOR presets are each acknowledged and confirmed by matching telemetry and LED state.
+3. Commands with the wrong device ID, an out-of-range pH or a non-numeric TDS are rejected with the right reason.
+4. A HARDWARE command returns the device to the physical sensors.
+
+```bash
+# with the Wokwi simulation running (real device):
+cd dashboard && npm run test:e2e        # expect "responding device reports firmware 2.0.0"
+
+# without Wokwi (development only): run the mock in another terminal first
+npm run mock-device                     # never at the same time as Wokwi
+```
+
+If no device is publishing, the script stops after the first check and says so.
+
 ## MQTT summary
 
 | Topic | Direction |
@@ -150,7 +205,17 @@ MQTT over WebSockets at **`wss://broker.emqx.io:8084/mqtt`**. The `ws://` altern
 is port 8083, and the path is always `/mqtt`. Payloads and validation rules:
 [docs/MQTT_PROTOCOL.md](docs/MQTT_PROTOCOL.md).
 
-## Security (public broker)
+## Known limitations
+
+- **Public broker, no security.** See below. Anyone can read or spoof these topics. That's fine for a demonstration, but not for production.
+- **Simulated sensors.** Potentiometers stand in for pH, turbidity and TDS probes. Readings are not measurements and must not be used to judge drinking water.
+- **Best-effort broker.** `broker.emqx.io` is shared and has no service guarantee. Delays or outages show up as stale data or test timeouts. Retained-message delivery was inconsistent in testing, so the dashboard does not rely on it.
+- **Browser-only history.** History is stored in `localStorage` (max 1200 readings). Nothing is kept while no dashboard is open, and each browser has its own copy.
+- **Offline detection delay.** The dashboard marks data stale after 10 s. The broker's Last Will "offline" message follows after about 20 s.
+- **Manual checks outstanding.** The Wokwi LEDs on the canvas, potentiometer and DS18B20 control, and dashboard reconnect with the real device still need checking by eye. See [docs/TESTING.md](docs/TESTING.md).
+- **Toolchain version.** The firmware was compiled locally with ESP32 Arduino core 4.0.0. Wokwi's own build succeeded during the real-device test.
+
+### Security (public broker)
 
 `broker.emqx.io` is free and public. **Anyone can read these topics or publish to
 them.** Commands are validated on the ESP32: device ID, JSON types, value ranges,
