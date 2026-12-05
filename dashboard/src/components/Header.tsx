@@ -33,6 +33,7 @@ export function Header({
   const conn = CONNECTION[state.connection]
   const live = LIVENESS[state.liveness]
   const mode = state.latest?.mode !== 'UNKNOWN' && state.latest?.mode ? state.latest.mode : state.status?.mode
+  const firmware = state.latest?.firmware ?? state.status?.firmware
   const host = MQTT_URL.replace(/^wss?:\/\//, '').replace(/\/.*$/, '')
 
   return (
@@ -78,11 +79,11 @@ export function Header({
             <dt>Broker:</dt>
             <dd className="font-mono text-navy-700">{host}</dd>
           </div>
-          {state.status?.firmware && (
+          {firmware && (
             <div className="flex gap-1.5">
               <dt>Firmware:</dt>
-              <dd className="font-mono text-navy-700">{/^\d/.test(state.status.firmware) ? `v${state.status.firmware}` : state.status.firmware}</dd>
-              {state.status.firmware.startsWith('mock') && (
+              <dd className="font-mono text-navy-700">{/^\d/.test(firmware) ? `v${firmware}` : firmware}</dd>
+              {firmware.startsWith('mock') && (
                 <dd className="rounded bg-orange-100 px-1.5 font-semibold text-orange-700" title="Telemetry is coming from scripts/mock-device.ts, not the Wokwi ESP32">
                   MOCK DEVICE
                 </dd>

@@ -61,7 +61,7 @@ function sample() {
   // Same field order and rounding as the firmware's snprintf
   const payload =
     `{"device_id":"${DEVICE_ID}","ph":${d.ph.toFixed(2)},"turbidity":${d.turbidity.toFixed(2)},"tds":${d.tds.toFixed(1)},"temperature":${d.temperature.toFixed(1)},` +
-    `"mode":"${mode}","threshold_alert":${ta},"predictive_alert":${pa},"led":"${ta || pa ? 'RED' : 'GREEN'}","seq":${seq},"uptime_s":${Math.floor((Date.now() - started) / 1000)}}`
+    `"mode":"${mode}","threshold_alert":${ta},"predictive_alert":${pa},"led":"${ta || pa ? 'RED' : 'GREEN'}","seq":${seq},"uptime_s":${Math.floor((Date.now() - started) / 1000)},"fw":"mock-2.0.0"}`
   client.publish(TOPICS.telemetry, payload)
   console.log(`[mock] ${payload}`)
 }

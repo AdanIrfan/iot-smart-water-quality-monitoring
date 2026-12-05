@@ -49,7 +49,10 @@ client.on('message', (topic, payload) => {
   const raw = payload.toString()
   if (topic === TOPICS.telemetry) {
     const r = parseTelemetry(raw, Date.now())
-    if (r.ok) deliver(telemetryWaiters, r.value)
+    if (r.ok) {
+      if (r.value.firmware) firmware = r.value.firmware
+      deliver(telemetryWaiters, r.value)
+    }
   } else if (topic === TOPICS.ack) {
     const r = parseAck(raw)
     if (r.ok) deliver(ackWaiters, r.value)
@@ -101,10 +104,11 @@ client.on('connect', async () => {
 
   await step('ESP32 -> dashboard: telemetry arrives on original topic', async () => {
     const r = await waitFor(telemetryWaiters, () => true, `telemetry on ${TOPICS.telemetry}`)
-    if (firmware === 'unknown') await new Promise((res) => setTimeout(res, 1500)) // retained status may arrive later
     return `${fmt(r)} | firmware ${firmware}`
   })
-  if (firmware.startsWith('mock')) console.log('  NOTE  the responding device is the MOCK device, not the Wokwi ESP32')
+  if (firmware.startsWith('mock')) console.log('  NOTE  the responding device is the MOCK device (scripts/mock-device.ts), NOT the Wokwi ESP32')
+  else if (firmware === 'unknown') console.log('  NOTE  device did not report a firmware version (v1 firmware?)')
+  else console.log(`  NOTE  responding device reports firmware ${firmware} (expected: the Wokwi ESP32)`)
 
   const [good, moderate, poor] = PRESETS.map((p) => p.values)
   await step('Scenario 1: GOOD WATER preset -> GOOD, green LED', () => sendAndConfirm(buildSimulationCommand(good), 'GREEN'))

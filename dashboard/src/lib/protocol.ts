@@ -13,6 +13,7 @@ export interface Reading extends SensorValues {
   led?: 'GREEN' | 'RED'
   thresholdAlert?: boolean
   predictiveAlert?: boolean
+  firmware?: string
 }
 
 export interface DeviceStatus {
@@ -84,6 +85,7 @@ export function parseTelemetry(raw: string, receivedAt: number, deviceId = DEVIC
   if (o.led === 'GREEN' || o.led === 'RED') reading.led = o.led
   if (typeof o.threshold_alert === 'boolean') reading.thresholdAlert = o.threshold_alert
   if (typeof o.predictive_alert === 'boolean') reading.predictiveAlert = o.predictive_alert
+  if (typeof o.fw === 'string' && o.fw.length <= 32) reading.firmware = o.fw
   return { ok: true, value: reading }
 }
 

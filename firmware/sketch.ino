@@ -331,13 +331,15 @@ void publishTelemetryToDashboard(WaterQualityData data, bool thresholdAlert, boo
 
   // Build JSON payload matching backend API ingestion schema.
   // The first five fields are unchanged from firmware v1; the extra
-  // fields are additive, so existing consumers keep working.
+  // fields are additive, so existing consumers keep working. "fw" lets
+  // the dashboard identify the firmware even though the public broker
+  // does not deliver the retained status message to new subscribers.
   telemetrySeq++;
   char jsonPayload[384];
   snprintf(jsonPayload, sizeof(jsonPayload),
     "{\"device_id\":\"%s\",\"ph\":%.2f,\"turbidity\":%.2f,\"tds\":%.1f,\"temperature\":%.1f,"
     "\"mode\":\"%s\",\"threshold_alert\":%s,\"predictive_alert\":%s,\"led\":\"%s\","
-    "\"seq\":%lu,\"uptime_s\":%lu}",
+    "\"seq\":%lu,\"uptime_s\":%lu,\"fw\":\"%s\"}",
     DEVICE_ID,
     data.ph,
     data.turbidity,
@@ -348,7 +350,8 @@ void publishTelemetryToDashboard(WaterQualityData data, bool thresholdAlert, boo
     predictiveAlert ? "true" : "false",
     (thresholdAlert || predictiveAlert) ? "RED" : "GREEN",
     telemetrySeq,
-    millis() / 1000UL
+    millis() / 1000UL,
+    FIRMWARE_VERSION
   );
 
   bool success = mqttClient.publish(MQTT_TOPIC, jsonPayload);

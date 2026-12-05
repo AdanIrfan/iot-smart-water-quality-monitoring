@@ -10,7 +10,7 @@ import {
 
 const V1 = '{"device_id":"ESP32_WATER_01","ph":7.00,"turbidity":2.00,"tds":250.0,"temperature":25.0}'
 const V2 =
-  '{"device_id":"ESP32_WATER_01","ph":6.00,"turbidity":15.00,"tds":450.0,"temperature":28.0,"mode":"SIMULATION","threshold_alert":true,"predictive_alert":false,"led":"RED","seq":42,"uptime_s":120}'
+  '{"device_id":"ESP32_WATER_01","ph":6.00,"turbidity":15.00,"tds":450.0,"temperature":28.0,"mode":"SIMULATION","threshold_alert":true,"predictive_alert":false,"led":"RED","seq":42,"uptime_s":120,"fw":"2.0.0"}'
 
 describe('parseTelemetry', () => {
   it('accepts the original v1 payload (backwards compatible)', () => {
@@ -20,7 +20,7 @@ describe('parseTelemetry', () => {
 
   it('parses the extended v2 fields', () => {
     const r = parseTelemetry(V2, 5)
-    expect(r.ok && r.value).toMatchObject({ mode: 'SIMULATION', led: 'RED', seq: 42, uptimeS: 120, thresholdAlert: true, predictiveAlert: false })
+    expect(r.ok && r.value).toMatchObject({ mode: 'SIMULATION', led: 'RED', seq: 42, uptimeS: 120, thresholdAlert: true, predictiveAlert: false, firmware: '2.0.0' })
   })
 
   it('rejects foreign devices, bad JSON and implausible values', () => {
