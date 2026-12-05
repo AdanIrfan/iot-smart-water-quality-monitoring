@@ -8,7 +8,7 @@
 // Run it while the Wokwi simulation is running:   npm run test:e2e
 // (or against the mock device: npm run mock-device, then npm run test:e2e)
 import mqtt from 'mqtt'
-import { PRESETS, TOPICS } from '../src/config.ts'
+import { DEVICE_ID, PRESETS, TOPICS } from '../src/config.ts'
 import { assess } from '../src/lib/assessment.ts'
 import {
   buildHardwareCommand,
@@ -80,6 +80,8 @@ async function sendAndConfirm(command: ReturnType<typeof buildSimulationCommand>
   const sentAt = Date.now()
   const ack = waitFor(ackWaiters, (a) => a.cmdId === command.cmd_id, `ack for ${command.cmd_id}`)
   const telemetry = waitFor(telemetryWaiters, (r) => r.ts >= sentAt && readingMatchesCommand(r, command), 'confirming telemetry')
+  // Keep a handler on the telemetry wait so a failed ack never leaves it unhandled
+  telemetry.catch(() => {})
   client.publish(TOPICS.command, JSON.stringify(command), { qos: 1 })
   const a = await ack
   if (a.status !== 'APPLIED') throw new Error(`device rejected command: ${a.reason}`)
@@ -102,10 +104,18 @@ client.on('connect', async () => {
   console.log(`Connected to ${URL}`)
   await client.subscribeAsync({ [TOPICS.telemetry]: { qos: 0 }, [TOPICS.ack]: { qos: 1 }, [TOPICS.status]: { qos: 1 } })
 
+  let deviceSeen = false
   await step('ESP32 -> dashboard: telemetry arrives on original topic', async () => {
     const r = await waitFor(telemetryWaiters, () => true, `telemetry on ${TOPICS.telemetry}`)
+    deviceSeen = true
     return `${fmt(r)} | firmware ${firmware}`
   })
+  if (!deviceSeen) {
+    console.log(`  NOTE  no device is publishing ${DEVICE_ID} telemetry — is the Wokwi simulation running and connected?`)
+    console.log('        Skipping the command checks: they need a responding device.')
+    client.end()
+    process.exit(1)
+  }
   if (firmware.startsWith('mock')) console.log('  NOTE  the responding device is the MOCK device (scripts/mock-device.ts), NOT the Wokwi ESP32')
   else if (firmware === 'unknown') console.log('  NOTE  device did not report a firmware version (v1 firmware?)')
   else console.log(`  NOTE  responding device reports firmware ${firmware} (expected: the Wokwi ESP32)`)
