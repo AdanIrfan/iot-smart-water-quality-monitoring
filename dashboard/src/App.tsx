@@ -3,6 +3,7 @@ import { AlertPanel } from './components/AlertPanel.tsx'
 import { AssessmentPanel } from './components/AssessmentPanel.tsx'
 import { ChartPanel } from './components/ChartPanel.tsx'
 import { Header } from './components/Header.tsx'
+import { HistoryPanel } from './components/HistoryPanel.tsx'
 import { SensorCard } from './components/SensorCard.tsx'
 import { SENSOR_KEYS } from './config.ts'
 import { useWaterMonitor } from './hooks/useWaterMonitor.ts'
@@ -10,7 +11,7 @@ import { assess } from './lib/assessment.ts'
 import { isFresh } from './lib/monitor.ts'
 
 export default function App() {
-  const { state, now, connectionEnabled, setConnectionEnabled, clearAlerts } = useWaterMonitor()
+  const { state, now, connectionEnabled, setConnectionEnabled, clearHistory, clearAlerts } = useWaterMonitor()
   const fresh = isFresh(state, now)
   const assessment = useMemo(() => (state.latest ? assess(state.latest) : null), [state.latest])
 
@@ -39,6 +40,8 @@ export default function App() {
           </div>
           <AlertPanel alerts={state.alerts} onClear={clearAlerts} />
         </div>
+
+        <HistoryPanel history={state.history} onClear={clearHistory} />
       </main>
     </div>
   )
