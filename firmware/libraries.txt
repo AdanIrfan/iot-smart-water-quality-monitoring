@@ -1,0 +1,6 @@
+# Wokwi Libraries Configuration
+# Add these in the Library Manager tab in Wokwi:
+
+OneWire
+DallasTemperature
+PubSubClient
